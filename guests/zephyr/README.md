@@ -8,7 +8,7 @@ part of any Zephyr release yet, so all platforms pin a snapshot of upstream
 main. Zephyr main requires Python 3.12 or newer on the PATH to build.
 
 Demos that need a different Zephyr revision or board definition (e.g. the
-[Linux+Zephyr VirtIO console demo](../../demos/linux+zephyr-virtio/README.md))
+[Linux+Zephyr VirtIO demo](../../demos/linux+zephyr-virtio/README.md))
 state the values to use instead of the ones below in their README.
 
 ---
