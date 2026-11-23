@@ -1,15 +1,46 @@
 # Xilinx ZCU10X
 
-## 1) Get firmware
+## 1) Build firmware
 
-Download latest pre-built Zynq UltraScale+ MPSoC Firmware and use *bootgen*
-to build the firmware binary:
+The U-Boot bundled with the pre-built Zynq UltraScale+ MPSoC firmware must be
+replaced with Bao's patched U-Boot. The patch keeps the CPU at EL2 when the
+U-Boot `go` command transfers control to Bao.
 
+Clone U-Boot, apply the platform patch, and build it:
+
+```shell
+export BAO_DEMOS_UBOOT="$BAO_DEMOS_WRKDIR_SRC/u-boot-v2025.10"
+
+git clone https://github.com/u-boot/u-boot.git --depth 1 \
+    --branch v2025.10 "$BAO_DEMOS_UBOOT"
+git -C "$BAO_DEMOS_UBOOT" apply \
+    "$BAO_DEMOS/platforms/$PLATFORM/u-boot.patch"
+
+make -C "$BAO_DEMOS_UBOOT" CROSS_COMPILE="$CROSS_COMPILE" \
+    xilinx_zynqmp_virt_defconfig
+make -C "$BAO_DEMOS_UBOOT" CROSS_COMPILE="$CROSS_COMPILE" \
+    -j"$(nproc)"
 ```
+
+Download the firmware version selected by the platform Makefile and replace
+its U-Boot executable with the patched build:
+
+```shell
+export BAO_DEMOS_ZCU_FIRMWARE="$BAO_DEMOS_WRKDIR_SRC/zcu-firmware"
+
 git clone https://github.com/Xilinx/soc-prebuilt-firmware.git --depth 1 \
-    --branch xilinx_v2023.1 $BAO_DEMOS_WRKDIR_SRC/zcu-firmware
-cd $BAO_DEMOS_WRKDIR_SRC/zcu-firmware/$PLATFORM-zynqmp && 
-    bootgen -arch zynqmp -image bootgen.bif -w -o $BAO_DEMOS_WRKDIR_PLAT/BOOT.BIN
+    --branch xilinx_v2023.1 "$BAO_DEMOS_ZCU_FIRMWARE"
+cp "$BAO_DEMOS_UBOOT/u-boot.elf" \
+    "$BAO_DEMOS_ZCU_FIRMWARE/$PLATFORM-zynqmp/u-boot.elf"
+```
+
+Finally, use *bootgen* to build `BOOT.BIN`:
+
+```shell
+cd "$BAO_DEMOS_ZCU_FIRMWARE/$PLATFORM-zynqmp"
+bootgen -arch zynqmp -image bootgen.bif -w \
+    -o "$BAO_DEMOS_WRKDIR_PLAT/BOOT.BIN"
+cd "$BAO_DEMOS"
 ```
 
 <!--- instruction#1 -->
