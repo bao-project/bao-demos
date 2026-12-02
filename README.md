@@ -13,6 +13,7 @@ systems and targeting several supported platforms. The available demos are:
 * [Four-guest VirtIO Demo](demos/virtio/README.md)
 * [Dual-guest Linux+Zephyr VirtIO](demos/linux+zephyr-virtio/README.md)
 * [Dual-guest Linux+NuttX VirtIO](demos/linux+nuttx-virtio/README.md)
+* [Dual-guest Linux+NuttX VirtIO with Bounce Buffers](demos/linux+nuttx-virtio-bounce/README.md)
 
 ---
 
@@ -198,6 +199,7 @@ Build guests according to the target demo:
 * [Four-guest VirtIO](demos/virtio/README.md)
 * [Dual-Guest Linux+Zephyr VirtIO](demos/linux+zephyr-virtio/README.md)
 * [Dual-Guest Linux+NuttX VirtIO](demos/linux+nuttx-virtio/README.md)
+* [Dual-Guest Linux+NuttX VirtIO with Bounce Buffers](demos/linux+nuttx-virtio-bounce/README.md)
 
 
 ### B.4) Build Bao
@@ -310,31 +312,32 @@ Build the firmware and deploy the system according to the target platform:
 | Torizon OS+FreeRTOS | torizonos+freertos |
 | Linux+Zephyr VirtIO | linux+zephyr-virtio |
 | Linux+NuttX VirtIO | linux+nuttx-virtio |
+| Linux+NuttX VirtIO with Bounce Buffers | linux+nuttx-virtio-bounce |
 
 ## Appendix II
 
-|                   | baremetal | linux+freertos | linux+zephyr | zephyr+baremetal | virtio | torizonos+freertos | freertos+baremetal | nuttx+baremetal | linux+zephyr-virtio | linux+nuttx-virtio |
-| ----------------- | --------- | -------------- | ------------ | ---------------- | ------ | ------------------ | ------------------ | --------------- | ------------------- | ------------------ |
-| zcu102            | x         | x              |              |                  | x      |                    |                    |                 |                     |                    |
-| zcu104            | x         | x              |              |                  | x      |                    |                    |                 |                     |                    |
-| imx8qm            | x         | x              |              |                  |        |                    |                    |                 |                     |                    |
-| s32g3             | x         | x              |              |                  |        |                    |                    |                 |                     |                    |
-| tx2               | x         | x              |              |                  |        |                    |                    |                 |                     |                    |
-| rpi4              | x         | x              | x            |                  | x      |                    |                    |                 |                     |                    |
-| qemu-aarch64-virt | x         | x              | x            |                  | x      |                    |                    |                 | x                   | x                  |
-| fvp-a             | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |
-| fvp-a-aarch32     | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |
-| fvp-r             | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |
-| fvp-r-aarch32     | x         |                |              | x                |        |                    |                    |                 |                     |                    |
-| mps3-an536        | x         |                |              | x                |        |                    |                    |                 |                     |                    |
-| s32z270           | x         |                |              | x                |        |                    |                    |                 |                     |                    |
-| qemu-riscv64-virt | x         | x              | x            | x                | x      |                    |                    |                 | x                   | x                  |
-| qemu-riscv32-virt | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |
-| k3-com260         | x         | x              |              |                  |        |                    |                    |                 |                     |                    |
-| rh850-u2a16       | x         |                |              |                  |        |                    | x                  |                 |                     |                    |
-| tc4dx             | x         |                |              |                  |        |                    |                    |                 |                     |                    |
-| e3650             | x         |                |              |                  |        |                    |                    | x               |                     |                    |
-| imx8mp-verdin     | x         | x              |              |                  |        | x                  |                    |                 |                     |                    |
+|                   | baremetal | linux+freertos | linux+zephyr | zephyr+baremetal | virtio | torizonos+freertos | freertos+baremetal | nuttx+baremetal | linux+zephyr-virtio | linux+nuttx-virtio | linux+nuttx-virtio-bounce |
+| ----------------- | --------- | -------------- | ------------ | ---------------- | ------ | ------------------ | ------------------ | --------------- | ------------------- | ------------------ | ------------------------- |
+| zcu102            | x         | x              |              |                  | x      |                    |                    |                 |                     |                    |                           |
+| zcu104            | x         | x              |              |                  | x      |                    |                    |                 |                     |                    |                           |
+| imx8qm            | x         | x              |              |                  |        |                    |                    |                 |                     |                    |                           |
+| s32g3             | x         | x              |              |                  |        |                    |                    |                 |                     |                    |                           |
+| tx2               | x         | x              |              |                  |        |                    |                    |                 |                     |                    |                           |
+| rpi4              | x         | x              | x            |                  | x      |                    |                    |                 |                     |                    |                           |
+| qemu-aarch64-virt | x         | x              | x            |                  | x      |                    |                    |                 | x                   | x                  | x                         |
+| fvp-a             | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |                           |
+| fvp-a-aarch32     | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |                           |
+| fvp-r             | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |                           |
+| fvp-r-aarch32     | x         |                |              | x                |        |                    |                    |                 |                     |                    |                           |
+| mps3-an536        | x         |                |              | x                |        |                    |                    |                 |                     |                    |                           |
+| s32z270           | x         |                |              | x                |        |                    |                    |                 |                     |                    |                           |
+| qemu-riscv64-virt | x         | x              | x            | x                | x      |                    |                    |                 | x                   | x                  | x                         |
+| qemu-riscv32-virt | x         | x              | x            | x                |        |                    |                    |                 |                     |                    |                           |
+| k3-com260         | x         | x              |              |                  |        |                    |                    |                 |                     |                    |                           |
+| rh850-u2a16       | x         |                |              |                  |        |                    | x                  |                 |                     |                    |                           |
+| tc4dx             | x         |                |              |                  |        |                    |                    |                 |                     |                    |                           |
+| e3650             | x         |                |              |                  |        |                    |                    | x               |                     |                    |                           |
+| imx8mp-verdin     | x         | x              |              |                  |        | x                  |                    |                 |                     |                    |                           |
 
 ---
 

@@ -61,7 +61,9 @@ devices of a VM cannot name the same region. Here the buffers of the three
 devices are all in the heap of NuttX, the region of the console device, so in
 the Bao configuration the network and block devices name small placeholder
 regions, and the `bao-io-dispatcher` node of the backend's device tree points
-the three devices at the heap region instead.
+the three devices at the heap region instead. The
+[variant with bounce buffers](../linux+nuttx-virtio-bounce/README.md) gives
+each device a region of its own.
 
 ---
 
