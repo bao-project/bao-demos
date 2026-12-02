@@ -1,0 +1,146 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Linker script of a Bao VM on the QEMU AArch64 virt platform.
+ *
+ * The image (code, read-only data and initialized data) is loaded by Bao in
+ * one VM memory region, while the bss, the idle stack and the heap, which
+ * NuttX places after them, live in the region defined by CONFIG_RAM_START and
+ * CONFIG_RAM_SIZE. The two may be different regions, e.g. when the RAM must be
+ * shared with another VM, as long as both are in the RAM range the chip maps
+ * (128 MiB from 0x40000000).
+ */
+
+#include <nuttx/config.h>
+
+OUTPUT_ARCH(aarch64)
+
+ENTRY(__start)
+
+MEMORY
+{
+  image (rwx) : ORIGIN = CONFIG_BAOVM_IMAGE_BASE,
+                LENGTH = CONFIG_BAOVM_IMAGE_SIZE
+  ram (rw)    : ORIGIN = CONFIG_RAM_START, LENGTH = CONFIG_RAM_SIZE
+}
+
+SECTIONS
+{
+  _start = .;
+  .text : {
+        _stext = .;            /* Text section */
+       *(.start .start.*)      /* Place __start here */
+       *(.text)
+       *(.text.*)
+       *(.text.cold)
+       *(.text.unlikely)
+       *(.fixup)
+       *(.gnu.warning)
+  } > image
+
+  /* The sections are aligned in their own statements: with memory regions,
+   * moving the location counter between them does not move the next one.
+   */
+
+  .init_section : ALIGN(4096) {
+        _sinit = ABSOLUTE(.);
+        KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*) SORT_BY_INIT_PRIORITY(.ctors.*)))
+        KEEP(*(.init_array EXCLUDE_FILE(*crtbegin.o *crtbegin?.o *crtend.o *crtend?.o) .ctors))
+        _einit = ABSOLUTE(.);
+  } > image
+
+  .vector : ALIGN(4096) {
+        _vector_start = .;
+        KEEP(*(.exc_vector_table))
+        KEEP(*(".exc_vector_table.*"))
+        KEEP(*(.vectors))
+       _vector_end = .;
+       . = ALIGN(4096);
+  } > image
+
+  _etext = .; /* End_1 of .text */
+  _sztext = _etext - _stext;
+
+  /* No memory is set aside to load code at run time */
+
+  _sload = .;
+  _eload = .;
+  _szload = _eload - _sload;
+
+  .rodata : ALIGN(4096) {
+        _srodata = .;          /* Read-only data */
+       *(.rodata)
+       *(.rodata.*)
+       *(.data.rel.ro)
+       *(.data.rel.ro.*)
+       . = ALIGN(4096);
+  } > image
+
+  _erodata = .;                /* End of read-only data */
+  _szrodata = _erodata - _srodata;
+  _eronly = .;  /* End of read-only data */
+
+  .data : ALIGN(4096) {        /* Data */
+        _sdata = .;
+       *(.data.page_aligned)
+       *(.data)
+       . = ALIGN(8);
+        __start_impls = .;
+        *(.impls)
+        KEEP(*(.impls))
+        . = ALIGN(4);
+        __stop_impls = .;
+       *(.data.rel)
+       *(.data.rel.*)
+       *(.data.*)
+       CONSTRUCTORS
+       . = ALIGN(4096);
+  } > image
+
+  _edata = .; /* End+1 of .data */
+
+  .bss (NOLOAD) : {            /* BSS */
+       . = ALIGN(8);
+       _sbss = .;
+       *(.bss)
+       *(.bss.*)
+       *(COMMON)
+       . = ALIGN(4096);
+  } > ram
+
+  _ebss = .;
+  _szbss = _ebss - _sbss;
+
+  .initstack (NOLOAD) : {      /* INIT STACK */
+       _s_initstack = .;
+       *(.initstack)
+       . = ALIGN(4096);
+  } > ram
+
+  _e_initstack = . ;
+  g_idle_topstack = . ;
+
+  /* The read-write mapping starts at the data and extends to the end of
+   * the initial stack, wherever the RAM is.
+   */
+
+  _szdata = _e_initstack - _sdata;
+
+  /* Sections to be discarded */
+
+  /DISCARD/ : {
+       *(.exit.text)
+       *(.exit.data)
+       *(.exitcall.exit)
+  }
+
+  /* Stabs debugging sections.  */
+
+  .stab 0 : { *(.stab) }
+  .stabstr 0 : { *(.stabstr) }
+  .stab.excl 0 : { *(.stab.excl) }
+  .stab.exclstr 0 : { *(.stab.exclstr) }
+  .stab.index 0 : { *(.stab.index) }
+  .stab.indexstr 0 : { *(.stab.indexstr) }
+  .comment 0 : { *(.comment) }
+}

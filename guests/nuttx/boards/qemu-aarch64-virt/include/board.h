@@ -1,0 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#ifndef __BOARDS_BAOVM_QEMU_AARCH64_VIRT_INCLUDE_BOARD_H
+#define __BOARDS_BAOVM_QEMU_AARCH64_VIRT_INCLUDE_BOARD_H
+
+#include <nuttx/config.h>
+
+#endif /* __BOARDS_BAOVM_QEMU_AARCH64_VIRT_INCLUDE_BOARD_H */

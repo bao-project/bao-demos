@@ -1,0 +1,9 @@
+if(CONFIG_BAO_VIRTIO_CONSOLE)
+  nuttx_add_application(
+    NAME
+    bao_virtio_console
+    SRCS
+    bao_virtio_console_main.c
+    STACKSIZE
+    4096)
+endif()

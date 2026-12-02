@@ -1,0 +1,134 @@
+#
+# Bao VM on the QEMU RISC-V and AArch64 virt platforms
+#
+
+config BAOVM_IMAGE_BASE
+	hex "Address of the VM image"
+	default 0x40000000 if ARCH_ARM64
+	default 0x80000000
+	---help---
+		Address of the VM memory region where Bao loads the NuttX image. It
+		holds the code, the read-only data and the initialized data. The bss,
+		the idle stack and the heap are placed in the region defined by
+		CONFIG_RAM_START and CONFIG_RAM_SIZE, which may be a different one.
+
+config BAOVM_IMAGE_SIZE
+	hex "Size of the VM image memory region"
+	default 0x200000
+
+config BAOVM_VIRTIO_MMIO
+	bool "Register a VirtIO MMIO device"
+	default n
+	depends on DRIVERS_VIRTIO_MMIO
+	---help---
+		Register a VirtIO MMIO device provided by Bao's Remote I/O
+		infrastructure when the board is initialized (BOARDIOC_FINALINIT). The
+		device accesses are forwarded to the backend VM, so the
+		initialization blocks until the backend is running.
+
+if BAOVM_VIRTIO_MMIO
+
+config BAOVM_VIRTIO_MMIO_AT_BOOT
+	bool "Register the VirtIO MMIO device at boot"
+	default n
+	depends on BOARD_LATE_INITIALIZE
+	---help---
+		Register the device before the application starts instead of when
+		it asks for it. Meant for running the image on plain QEMU, where the
+		device answers right away, to test the memory pool with other VirtIO
+		devices.
+
+config BAOVM_VIRTIO_CONSOLE_BASE
+	hex "First VirtIO MMIO device address"
+	default 0xa003e00
+
+config BAOVM_VIRTIO_CONSOLE_IRQ
+	int "First VirtIO MMIO device interrupt"
+	default 52 if ARCH_ARM64
+	default 8
+	range 1 9 if ARCH_RISCV
+	---help---
+		Interrupt of the first VirtIO MMIO device, the console device of the
+		demos, as in the Bao configuration: an external interrupt source
+		identifier on RISC-V, a GIC interrupt identifier on AArch64.
+
+config BAOVM_VIRTIO_CONSOLE_POOL_BASE
+	hex "Address of the memory shared with the backend of the first device"
+	depends on DRIVERS_VIRTIO_MMIO_POOL
+	default 0x40200000 if ARCH_ARM64
+	default 0xd0000000
+	---help---
+		The VirtIO backend can only access this memory region, so the
+		device is registered with a pool made of it.
+
+config BAOVM_VIRTIO_CONSOLE_POOL_SIZE
+	hex "Size of the memory shared with the backend of the first device"
+	depends on DRIVERS_VIRTIO_MMIO_POOL
+	default 0x10000
+
+config BAOVM_VIRTIO_NET
+	bool "Register a second VirtIO MMIO device"
+	default n
+	---help---
+		Register a second VirtIO MMIO device, the network device of the
+		demos. Bao shares one memory region per Remote I/O device, so with
+		CONFIG_DRIVERS_VIRTIO_MMIO_POOL it has a pool of its own.
+
+if BAOVM_VIRTIO_NET
+
+config BAOVM_VIRTIO_NET_BASE
+	hex "Second VirtIO MMIO device address"
+	default 0xa003c00
+
+config BAOVM_VIRTIO_NET_IRQ
+	int "Second VirtIO MMIO device interrupt"
+	default 51 if ARCH_ARM64
+	default 9
+	range 1 9 if ARCH_RISCV
+
+config BAOVM_VIRTIO_NET_POOL_BASE
+	hex "Address of the memory shared with the backend of the second device"
+	depends on DRIVERS_VIRTIO_MMIO_POOL
+	default 0x40300000 if ARCH_ARM64
+	default 0xd1000000
+
+config BAOVM_VIRTIO_NET_POOL_SIZE
+	hex "Size of the memory shared with the backend of the second device"
+	depends on DRIVERS_VIRTIO_MMIO_POOL
+	default 0x100000
+
+endif # BAOVM_VIRTIO_NET
+
+config BAOVM_VIRTIO_BLK
+	bool "Register a third VirtIO MMIO device"
+	default n
+	---help---
+		Register a third VirtIO MMIO device, the block device of the
+		demos, with a pool of its own too.
+
+if BAOVM_VIRTIO_BLK
+
+config BAOVM_VIRTIO_BLK_BASE
+	hex "Third VirtIO MMIO device address"
+	default 0xa003a00
+
+config BAOVM_VIRTIO_BLK_IRQ
+	int "Third VirtIO MMIO device interrupt"
+	default 50 if ARCH_ARM64
+	default 7
+	range 1 9 if ARCH_RISCV
+
+config BAOVM_VIRTIO_BLK_POOL_BASE
+	hex "Address of the memory shared with the backend of the third device"
+	depends on DRIVERS_VIRTIO_MMIO_POOL
+	default 0x40280000 if ARCH_ARM64
+	default 0xd2000000
+
+config BAOVM_VIRTIO_BLK_POOL_SIZE
+	hex "Size of the memory shared with the backend of the third device"
+	depends on DRIVERS_VIRTIO_MMIO_POOL
+	default 0x40000
+
+endif # BAOVM_VIRTIO_BLK
+
+endif # BAOVM_VIRTIO_MMIO

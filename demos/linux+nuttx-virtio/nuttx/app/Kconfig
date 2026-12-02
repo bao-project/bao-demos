@@ -1,0 +1,19 @@
+#
+# Bao demo: NuttX as a VirtIO console frontend
+#
+
+config BAO_VIRTIO_CONSOLE
+	bool "Bao VirtIO demo"
+	default n
+	depends on BOARDCTL_FINALINIT
+	---help---
+		Exchanges text between the NuttX console and a VirtIO console served
+		by a backend running in another Bao VM.
+
+if BAO_VIRTIO_CONSOLE
+
+config BAO_VIRTIO_CONSOLE_DEVPATH
+	string "VirtIO console device"
+	default "/dev/ttyV0"
+
+endif # BAO_VIRTIO_CONSOLE
