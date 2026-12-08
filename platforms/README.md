@@ -25,3 +25,13 @@ well as RISC-V using RV64:
 
 #### Tricore platforms:
 * [TC4Dx COM](platforms/tc4dx/README.md)
+
+#### Manual image loading on AArch64
+
+Use the loading procedure documented for the target platform. If a custom
+U-Boot workflow writes the Bao image into RAM using memory-write commands,
+make the new instructions visible to instruction fetch before starting it
+with `go`. Use the platform's executable-memory cache maintenance
+routine to clean the written data and invalidate the instruction cache, with
+the required barriers. A matching RAM CRC confirms the bytes read as data.
+Use a boot marker to verify that the image executes.
