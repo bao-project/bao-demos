@@ -8,15 +8,26 @@ linux_cfg_frag:=$(wildcard $(bao_demos)/guests/linux/configs/base.config\
 buildroot_repo:=https://github.com/buildroot/buildroot.git
 buildroot_version:=2025.05
 buildroot_src:=$(wrkdir_src)/buildroot-$(ARCH)-$(linux_version)
-buildroot_defcfg:=$(bao_demos)/guests/linux/buildroot/$(ARCH).config
+buildroot_output:=$(wrkdir)/buildroot/$(ARCH)-$(linux_version)/$(PLATFORM)/$(DEMO)
+buildroot_base_defcfg:=$(bao_demos)/guests/linux/buildroot/$(ARCH).config
+buildroot_defcfg:=$(buildroot_base_defcfg)
 buildroot_external:=$(bao_demos)/guests/linux/buildroot/external
 buildroot_overlay:=$(bao_demos)/guests/linux/buildroot/overlay
 
 ifeq ($(DEMO),virtio)
 linux_cfg_frag+=$(bao_demos)/guests/linux/configs/virtio.config
-$(shell grep -qxF "BR2_PACKAGE_BAO_VIRTIO_DM=y" $(buildroot_defcfg) || echo "BR2_PACKAGE_BAO_VIRTIO_DM=y" >> $(buildroot_defcfg))
-$(shell grep -qxF "BR2_PACKAGE_HOST_RUSTC=y" $(buildroot_defcfg) || echo "BR2_PACKAGE_HOST_RUSTC=y" >> $(buildroot_defcfg))
-$(shell grep -qxF "BR2_PACKAGE_HOST_RUST_BIN=y" $(buildroot_defcfg) || echo "BR2_PACKAGE_HOST_RUST_BIN=y" >> $(buildroot_defcfg))
+buildroot_defcfg:=$(buildroot_output)/bao_defconfig
+buildroot_virtio_cfg:=$(bao_demos)/guests/linux/buildroot/virtio.config
+
+$(buildroot_defcfg): $(buildroot_base_defcfg) $(buildroot_virtio_cfg) | $(buildroot_src)
+	mkdir -p "$(@D)"
+	set -e; \
+	config=$$(mktemp "$@.XXXXXX"); \
+	trap 'rm -f -- "$$config"' EXIT; \
+	CONFIG_=BR2_ KCONFIG_CONFIG="$$config" \
+		"$(buildroot_src)/support/kconfig/merge_config.sh" -m "$<" "$(buildroot_virtio_cfg)"; \
+	test -s "$$config"; \
+	mv -- "$$config" "$@"
 endif
 
 linux_patches:=$(wildcard $(bao_demos)/guests/linux/patches/$(linux_version)/*.patch)
@@ -31,16 +42,16 @@ $(buildroot_src):
 	git clone --depth 1 --branch $(buildroot_version) $(buildroot_repo)\
 		$(buildroot_src)
 
-buildroot_image:=$(buildroot_src)/output/images/Image-$(PLATFORM)
+buildroot_image:=$(buildroot_output)/images/Image-$(PLATFORM)
 export LINUX_OVERRIDE_SRCDIR=$(linux_src) 
 export BAO_DEMOS_LINUX_CFG_FRAG=$(linux_cfg_frag)
 export BAO_DEMOS_BUILDROOT_OVERLAY:=$(buildroot_overlay)
 export BR2_EXTERNAL=$(buildroot_external)
 
 linux $(buildroot_image): $(linux_patches) $(linux_cfg_frag) $(buildroot_defcfg) | $(linux_src) $(buildroot_src) 
-	$(MAKE) -C $(buildroot_src) defconfig BR2_DEFCONFIG=$(buildroot_defcfg)
-	$(MAKE) -C $(buildroot_src) linux-reconfigure all
-	mv $(buildroot_src)/output/images/*Image $(buildroot_image)
+	$(MAKE) -C $(buildroot_src) O=$(buildroot_output) defconfig BR2_DEFCONFIG=$(buildroot_defcfg)
+	$(MAKE) -C $(buildroot_src) O=$(buildroot_output) linux-reconfigure all
+	mv $(buildroot_output)/images/*Image $(buildroot_image)
 
 lloader_dir:=$(bao_demos)/guests/linux/lloader
 
