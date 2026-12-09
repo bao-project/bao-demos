@@ -76,7 +76,17 @@ bao_version:=v2.0.0
 bao_src:=$(wrkdir_src)/bao
 bao_cfg_repo:=$(wrkdir_demo_imgs)/config
 wrkdirs+=$(bao_cfg_repo)
+bao_cfg_src:=$(demo_dir)/configs/$(PLATFORM)
+ifneq ($(wildcard $(bao_cfg_src)/),)
+bao_cfg:=$(bao_cfg_repo)/$(DEMO)
+bao_cfg_other:=$(bao_cfg).c
+bao_cfg_deps:=$(shell find -L "$(bao_cfg_src)" -print)
+else
 bao_cfg:=$(bao_cfg_repo)/$(DEMO).c
+bao_cfg_other:=$(basename $(bao_cfg))
+bao_cfg_src:=$(bao_cfg_src).c
+bao_cfg_deps:=$(bao_cfg_src)
+endif
 bao_image:=$(wrkdir_demo_imgs)/bao.bin
 
 include $(platform_dir)/make.mk
@@ -93,12 +103,13 @@ $(bao_src):
 	git clone --branch $(bao_version) $(bao_repo) $(bao_src)
 endif
 
-$(bao_cfg): | $(bao_cfg_repo)
-	if [ -d "$(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM)" ]; then \
-		cp -r $(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM) $(bao_cfg_repo)/$(DEMO); \
-	else \
-		cp -L $(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM).c $(bao_cfg); \
-	fi
+$(bao_cfg): $(bao_cfg_deps) $(bao_demos)/Makefile | $(bao_cfg_repo)
+	set -e; \
+	tmp=$$(mktemp -d "$(bao_cfg_repo)/.config.XXXXXX"); \
+	trap 'rm -rf -- "$$tmp"' EXIT; \
+	cp -rH -- "$(bao_cfg_src)" "$$tmp/config"; \
+	rm -rf -- "$@" "$(bao_cfg_other)"; \
+	mv -T -- "$$tmp/config" "$@"
 
 bao $(bao_image): $(guest_images) $(bao_cfg) $(bao_src)
 	$(MAKE) -C $(bao_src)\
