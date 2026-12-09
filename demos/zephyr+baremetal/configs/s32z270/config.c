@@ -60,7 +60,7 @@ struct config config = {
                             /* SIUL2_5 */
                             .pa = 0x42D20000,
                             .va = 0x42D20000,
-                            .size = 0xFFFF
+                            .size = 0x10000
                         },
                         {
                             /* MC_CGM_5 */
