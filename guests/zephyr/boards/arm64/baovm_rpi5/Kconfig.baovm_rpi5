@@ -1,0 +1,5 @@
+# Copyright (c) 2026 Bao Project and Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_BAOVM_RPI5
+	select SOC_BCM2712

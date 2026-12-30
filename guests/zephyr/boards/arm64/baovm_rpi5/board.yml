@@ -1,0 +1,6 @@
+board:
+  name: baovm_rpi5
+  full_name: Raspberry Pi 5 Model B Bao VM (Cortex-A76)
+  vendor: raspberrypi
+  socs:
+  - name: bcm2712
