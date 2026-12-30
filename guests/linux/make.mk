@@ -16,9 +16,14 @@ buildroot_overlay_files:=$(wildcard $(buildroot_overlay)/etc/init.d/*)
 
 ifeq ($(DEMO),virtio)
 linux_cfg_frag+=$(bao_demos)/guests/linux/configs/virtio.config
-$(shell grep -qxF "BR2_PACKAGE_BAO_VIRTIO_DM=y" $(buildroot_defcfg) || echo "BR2_PACKAGE_BAO_VIRTIO_DM=y" >> $(buildroot_defcfg))
-$(shell grep -qxF "BR2_PACKAGE_HOST_RUSTC=y" $(buildroot_defcfg) || echo "BR2_PACKAGE_HOST_RUSTC=y" >> $(buildroot_defcfg))
-$(shell grep -qxF "BR2_PACKAGE_HOST_RUST_BIN=y" $(buildroot_defcfg) || echo "BR2_PACKAGE_HOST_RUST_BIN=y" >> $(buildroot_defcfg))
+buildroot_defcfg:=$(wrkdir_demo_imgs)/buildroot.config
+
+$(buildroot_defcfg): $(buildroot_base_defcfg)
+	cp $< $@
+	printf '%s\n' \
+		'BR2_PACKAGE_BAO_VIRTIO_DM=y' \
+		'BR2_PACKAGE_HOST_RUSTC=y' \
+		'BR2_PACKAGE_HOST_RUST_BIN=y' >> $@
 endif
 
 linux_patches:=$(wildcard $(bao_demos)/guests/linux/patches/$(linux_version)/*.patch)

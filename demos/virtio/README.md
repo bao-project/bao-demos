@@ -11,6 +11,55 @@ Access details:
 - Once the VirtIO backend device is initialized in the backend VM, the Linux frontend VMs 
 will become accessible via SSH at static IP addresses **192.168.42.16** and **192.168.42.17**, respectively.
 
+## Automatic build
+
+For a supported platform, including Raspberry Pi 5, the complete demo is
+built with the normal repository workflow:
+
+```
+export PLATFORM=rpi5
+export DEMO=virtio
+export CROSS_COMPILE=aarch64-none-elf-
+make -j$(nproc)
+```
+
+This builds the three Linux guests, the FreeRTOS guest, Bao's Linux drivers,
+the Rust VirtIO device model, and the two pre-populated ext4 images. It also
+installs the backend configuration into the backend initramfs. No loop mount
+or `sudo` operation is required. Follow the platform deployment instructions
+printed by `make`, configure the host Ethernet side as `192.168.42.1/24`, and
+then use the addresses above. The remaining sections document the equivalent
+manual workflow.
+
+### Stale guest troubleshooting
+
+If an image built with an older checkout stops immediately after the FreeRTOS
+banner with:
+
+```
+BAO ERROR: no information to handle data abort (0xf0000000)
+```
+
+then the VirtIO image contains a stale FreeRTOS guest from the
+`linux+freertos` demo. The VirtIO shared-memory window starts at `0xd0000000`;
+`0xf0000000` belongs to `linux+freertos`. Current builds keep the FreeRTOS and
+Linux output images in per-demo directories, preventing this cross-demo reuse.
+Clean and rebuild once after updating:
+
+```
+export PLATFORM=rpi5
+export DEMO=virtio
+make clean
+make -j$(nproc)
+```
+
+An immediate `BAO ERROR: no handler for abort ec = 0x20` from an older RPi5
+VirtIO build has a related but distinct cause: `STD_ADDR_SPACE` linked the
+FreeRTOS runtime at zero even though the RPi5 VM starts at `0x200000`. Once the
+guest enabled its MMU, the entry address was unmapped. Current RPi5 builds use
+the platform link address while retaining the VirtIO shared-memory base at
+`0xd0000000`.
+
 To build FreeRTOS, set:
 
 ```

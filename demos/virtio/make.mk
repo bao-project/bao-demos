@@ -1,3 +1,6 @@
+virtio_backend_overlay:=$(wrkdir_demo_imgs)/backend-overlay
+linux_extra_overlay:=$(virtio_backend_overlay)
+
 include $(bao_demos)/guests/linux/make.mk
 include $(bao_demos)/guests/freertos/make.mk
 
@@ -14,76 +17,62 @@ $(eval $(call build-linux, $(linux_frontend2_image), $(linux_frontend2_dts)))
 
 freertos_image:=$(wrkdir_demo_imgs)/freertos.bin
 make_args:=APP_SRC_DIR=$(bao_demos)/demos/virtio/freertos-app
+ifeq ($(PLATFORM),rpi5)
+# The RPi5 runtime is linked at PLAT_MEM_BASE (0x200000), matching the VM
+# image base and entry in configs/rpi5.c. STD_ADDR_SPACE would relink it at
+# zero; after the guest enables its MMU, execution at 0x200000 aborts.
+make_args+=SHMEM_BASE=0xD0000000 SHMEM_SIZE=0x1000000
+else
 make_args+=STD_ADDR_SPACE=y SHMEM_BASE=0xD0000000 SHMEM_SIZE=0x1000000
+endif
 
 DEMO_FILE := $(bao_demos)/demos/virtio/freertos-app/demo.c
 
 $(eval $(call build-freertos, $(freertos_image), $(make_args)))
 
 export BAO_DEMOS_BUILDROOT_POST_BUILD_SCRIPT=$(bao_demos)/demos/$(DEMO)/setup/post-build.sh
+export BAO_DEMOS_PLATFORM=$(PLATFORM)
 
 bao_virtio_setup_files:=$(bao_demos)/demos/$(DEMO)/setup
 bao_virtio_frontend1_image:=$(wrkdir_demo_imgs)/ext4_frontend_vm1_image.img
 bao_virtio_frontend2_image:=$(wrkdir_demo_imgs)/ext4_frontend_vm2_image.img
-bao_virtio_frontend1_mp:=$(wrkdir_src)/ext4_frontend_vm1
-bao_virtio_frontend2_mp:=$(wrkdir_src)/ext4_frontend_vm2
+bao_virtio_frontend1_root:=$(wrkdir_demo_imgs)/ext4_frontend_vm1-root
+bao_virtio_frontend2_root:=$(wrkdir_demo_imgs)/ext4_frontend_vm2-root
+bao_virtio_setup_sources:=$(wildcard $(bao_virtio_setup_files)/*.sh \
+	$(bao_virtio_setup_files)/*.yaml)
+bao_virtio_prepared:=$(virtio_backend_overlay)/.prepared
 
 export BAO_DEMOS_FRONTEND1_IMG=$(bao_virtio_frontend1_image)
 export BAO_DEMOS_FRONTEND2_IMG=$(bao_virtio_frontend2_image)
-export BAO_DEMOS_FRONTEND1_MP=$(bao_virtio_frontend1_mp)
-export BAO_DEMOS_FRONTEND2_MP=$(bao_virtio_frontend2_mp)
-
 # Target to prepare Linux frontend disk images & backend overlay
-prepare-virtio:
-	@echo "This operation requires sudo privileges to perform tasks on disk images."
-	@echo "1. Creating two 1MB disk images for the Linux frontends."
-	@echo "2. Formatting them as ext4."
-	@echo "3. Mounting to add test data."
-	@echo "4. Unmounting after operations."
+prepare-virtio: $(bao_virtio_prepared)
 
-	# Create disk images
-	dd if=/dev/zero of=$(bao_virtio_frontend1_image) bs=1M count=1
-	dd if=/dev/zero of=$(bao_virtio_frontend2_image) bs=1M count=1
-
-	# Format disk images
-	@echo "Formatting VM1 disk image..."
-	sudo mkfs.ext4 -F $(bao_virtio_frontend1_image)
-
-	@echo "Formatting VM2 disk image..."
-	sudo mkfs.ext4 -F $(bao_virtio_frontend2_image)
-
-	# Mount, add test data, unmount
-	mkdir -p $(bao_virtio_frontend1_mp)
-	@echo "Mounting VM1 disk image..."
-	sudo mount -o loop $(bao_virtio_frontend1_image) $(bao_virtio_frontend1_mp)
-	echo "Hello from VM1" | sudo tee $(bao_virtio_frontend1_mp)/hello.txt > /dev/null
-	@echo "Unmounting VM1..."
-	sync
-	sudo umount --lazy $(bao_virtio_frontend1_mp)
-
-	mkdir -p $(bao_virtio_frontend2_mp)
-	@echo "Mounting VM2 disk image..."
-	sudo mount -o loop $(bao_virtio_frontend2_image) $(bao_virtio_frontend2_mp)
-	echo "Hello from VM2" | sudo tee $(bao_virtio_frontend2_mp)/hello.txt > /dev/null
-	@echo "Unmounting VM2..."
-	sync
-	sudo umount --lazy $(bao_virtio_frontend2_mp)
-
-	# Copy to buildroot overlay
-	@echo "Copying frontend images to buildroot overlay..."
-	cp $(bao_virtio_frontend1_image) $(BAO_DEMOS_BUILDROOT_OVERLAY)/etc
-	cp $(bao_virtio_frontend2_image) $(BAO_DEMOS_BUILDROOT_OVERLAY)/etc
-
-	@echo "Copying scripts to buildroot overlay..."
-	cp -r $(bao_virtio_setup_files)/* $(BAO_DEMOS_BUILDROOT_OVERLAY)/etc
-
-	@echo "VirtIO demo prepared successfully!"
+$(bao_virtio_prepared): $(bao_virtio_setup_sources) \
+	$(bao_demos)/demos/virtio/make.mk
+	mkdir -p $(bao_virtio_frontend1_root) $(bao_virtio_frontend2_root)
+	printf '%s\n' 'Hello from VM1' > $(bao_virtio_frontend1_root)/hello.txt
+	printf '%s\n' 'Hello from VM2' > $(bao_virtio_frontend2_root)/hello.txt
+	truncate -s 8M $(bao_virtio_frontend1_image)
+	truncate -s 8M $(bao_virtio_frontend2_image)
+	mkfs.ext4 -q -F -d $(bao_virtio_frontend1_root) $(bao_virtio_frontend1_image)
+	mkfs.ext4 -q -F -d $(bao_virtio_frontend2_root) $(bao_virtio_frontend2_image)
+	mkdir -p $(virtio_backend_overlay)/etc
+	cp $(bao_virtio_frontend1_image) $(bao_virtio_frontend2_image) \
+		$(virtio_backend_overlay)/etc
+	cp $(bao_virtio_setup_files)/*.sh $(bao_virtio_setup_files)/*.yaml \
+		$(virtio_backend_overlay)/etc
+	chmod +x $(virtio_backend_overlay)/etc/*.sh
+	touch $@
+	@echo "VirtIO disk images and backend overlay prepared."
 
 linux_backend_dts=$(bao_demos)/demos/$(DEMO)/devicetrees/$(PLATFORM)/linux-backend.dts
 linux_backend_image=$(wrkdir_demo_imgs)/linux_backend.bin
 
-$(linux_backend_image): prepare-virtio
+$(buildroot_image): $(bao_virtio_prepared)
+$(linux_backend_image): $(bao_virtio_prepared)
 
 $(eval $(call build-linux, $(linux_backend_image), $(linux_backend_dts)))
 
 guest_images:=prepare-virtio $(linux_frontend1_image) $(linux_frontend2_image) $(freertos_image) $(linux_backend_image)
+
+.PHONY: prepare-virtio
