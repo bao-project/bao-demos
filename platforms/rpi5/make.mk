@@ -4,6 +4,12 @@ ARCH:=aarch64
 # to the first release used to validate the complete PCIe/RP1 path.
 linux_version:=v6.18
 
+# Use the Bao branch with the Raspberry Pi 5 port until it is in a release.
+ifndef BAO_SRC_DEFINED
+bao_version:=plat/rpi5
+bao_src:=$(wrkdir_src)/bao-plat-rpi5
+endif
+
 atf_repo:=https://github.com/TrustedFirmware-A/trusted-firmware-a.git
 atf_version:=v2.15.0
 atf_image:=$(wrkdir_plat_imgs)/bl31.bin
