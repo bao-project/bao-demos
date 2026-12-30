@@ -79,7 +79,9 @@ void uart_rx_handler(){
 void shmem_handler() {
     linux_message[shmem_channel_size-1] = '\0';
     char* end = strchr(linux_message, '\n');
-    *end = '\0';
+    if (end != NULL) {
+        *end = '\0';
+    }
     printf("message from linux: %s\n", linux_message);
 }
 
@@ -99,7 +101,7 @@ int main(void){
     uart_enable_rxirq();
     irq_set_handler(UART_IRQ_ID, uart_rx_handler);
     irq_set_prio(UART_IRQ_ID, IRQ_MAX_PRIO);
-    irq_enable(UART_IRQ_ID);    
+    irq_enable(UART_IRQ_ID);
 
     shmem_init();
 

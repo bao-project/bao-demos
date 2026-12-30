@@ -1,0 +1,243 @@
+/dts-v1/;
+
+/ {
+	compatible = "raspberrypi,5-model-b", "brcm,bcm2712";
+	#address-cells = <2>;
+	#size-cells = <2>;
+	interrupt-parent = <&gic>;
+
+	aliases {
+		ethernet0 = &rp1_eth;
+	};
+
+	chosen {
+		/* UART10 belongs exclusively to FreeRTOS. Linux is reached by SSH. */
+		bootargs = "clk_ignore_unused ip=192.168.42.15:::::eth0:off carrier_timeout=0";
+	};
+
+	clk_rp1_xosc: clock-50000000 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-output-names = "rp1-xosc";
+		clock-frequency = <50000000>;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			compatible = "arm,cortex-a76";
+			device_type = "cpu";
+			enable-method = "psci";
+			reg = <0>;
+		};
+
+		cpu@1 {
+			compatible = "arm,cortex-a76";
+			device_type = "cpu";
+			enable-method = "psci";
+			reg = <1>;
+		};
+
+		cpu@2 {
+			compatible = "arm,cortex-a76";
+			device_type = "cpu";
+			enable-method = "psci";
+			reg = <2>;
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "smc";
+	};
+
+	memory@10000000 {
+		device_type = "memory";
+		reg = <0x0 0x10000000 0x0 0x20000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		linux,cma {
+			compatible = "shared-dma-pool";
+			size = <0x0 0x04000000>;
+			alloc-ranges = <0x0 0x10000000 0x0 0x20000000>;
+			reusable;
+			linux,cma-default;
+		};
+	};
+
+	gic: interrupt-controller@8000000 {
+		compatible = "arm,gic-400";
+		#address-cells = <0>;
+		#interrupt-cells = <3>;
+		interrupt-controller;
+		reg = <0x0 0x08000000 0x0 0x1000>,
+		      <0x0 0x08010000 0x0 0x2000>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <1 13 0xf08>,
+		             <1 14 0xf08>,
+		             <1 11 0xf08>,
+		             <1 10 0xf08>;
+	};
+
+	pcie_rescal: reset-controller@107c119500 {
+		compatible = "brcm,bcm7216-pcie-sata-rescal";
+		reg = <0x10 0x7c119500 0x0 0x10>;
+		#reset-cells = <0>;
+	};
+
+	bcm_reset: reset-controller@107d504318 {
+		compatible = "brcm,brcmstb-reset";
+		reg = <0x10 0x7d504318 0x0 0x30>;
+		#reset-cells = <1>;
+	};
+
+	mip0: msi-controller@1000130000 {
+		compatible = "brcm,bcm2712-mip";
+		reg = <0x10 0x00130000 0x0 0xc0>,
+		      <0xff 0xfffff000 0x0 0x1000>;
+		msi-controller;
+		msi-ranges = <&gic 0 128 1 64>;
+		brcm,msi-offset = <0>;
+	};
+
+	pcie2: pcie@1000120000 {
+		compatible = "brcm,bcm2712-pcie";
+		reg = <0x10 0x00120000 0x0 0x9310>;
+		device_type = "pci";
+		linux,pci-domain = <2>;
+		max-link-speed = <2>;
+		num-lanes = <4>;
+		#address-cells = <3>;
+		#interrupt-cells = <1>;
+		#size-cells = <2>;
+		interrupt-parent = <&gic>;
+		interrupts = <0 233 4>, <0 234 4>;
+		interrupt-names = "pcie", "msi";
+		interrupt-map-mask = <0x0 0x0 0x0 0x7>;
+		interrupt-map = <0 0 0 1 &gic 0 229 4>,
+		                <0 0 0 2 &gic 0 230 4>,
+		                <0 0 0 3 &gic 0 231 4>,
+		                <0 0 0 4 &gic 0 232 4>;
+		resets = <&pcie_rescal>, <&bcm_reset 44>;
+		reset-names = "rescal", "bridge";
+		msi-controller;
+		msi-parent = <&mip0>;
+
+		/* Linux sizes the RP1 bridge window to 6 MiB; provide 8 MiB. */
+		ranges = <0x02000000 0x00 0x00000000
+		          0x1f 0x00000000
+		          0x00 0x00800000>;
+
+		dma-ranges = <0x02000000 0x00 0x00000000
+		              0x1f 0x00000000
+		              0x00 0x00400000>,
+		             <0x43000000 0x10 0x00000000
+		              0x00 0x00000000
+		              0x10 0x00000000>,
+		             <0x03000000 0xff 0xfffff000
+		              0x10 0x00130000
+		              0x00 0x00001000>;
+
+		/* rp1_pci.c finds this node by its exact upstream name. */
+		rp1_nexus {
+			compatible = "pci1de4,1";
+			#address-cells = <3>;
+			#size-cells = <2>;
+			ranges = <0x01 0x00 0x00000000
+			          0x02000000 0x00 0x00000000
+			          0x0 0x00400000>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+
+			pci_ep_bus: pci-ep-bus@1 {
+				compatible = "simple-bus";
+				ranges = <0x00 0x40000000
+				          0x01 0x00 0x00000000
+				          0x00 0x00400000>;
+				dma-ranges = <0x10 0x00000000
+				              0x43000000 0x10 0x00000000
+				              0x10 0x00000000>;
+				#address-cells = <2>;
+				#size-cells = <2>;
+
+				rp1_clocks: clocks@40018000 {
+					compatible = "raspberrypi,rp1-clocks";
+					reg = <0x00 0x40018000 0x0 0x10038>;
+					#clock-cells = <1>;
+					clocks = <&clk_rp1_xosc>;
+					assigned-clocks = <&rp1_clocks 0>,
+					                  <&rp1_clocks 3>,
+					                  <&rp1_clocks 9>,
+					                  <&rp1_clocks 12>;
+					assigned-clock-rates = <1000000000>,
+					                       <200000000>,
+					                       <125000000>,
+					                       <200000000>;
+				};
+
+				rp1_gpio: pinctrl@400d0000 {
+					compatible = "raspberrypi,rp1-gpio";
+					reg = <0x00 0x400d0000 0x0 0xc000>,
+					      <0x00 0x400e0000 0x0 0xc000>,
+					      <0x00 0x400f0000 0x0 0xc000>;
+					gpio-controller;
+					#gpio-cells = <2>;
+					interrupt-controller;
+					#interrupt-cells = <2>;
+					#address-cells = <0>;
+					interrupts = <0 4>, <1 4>, <2 4>;
+				};
+
+				rp1_eth: ethernet@40100000 {
+					compatible = "raspberrypi,rp1-gem";
+					reg = <0x00 0x40100000 0x0 0x4000>;
+					interrupts = <6 4>;
+					clocks = <&rp1_clocks 12>,
+					         <&rp1_clocks 12>,
+					         <&rp1_clocks 16>,
+					         <&rp1_clocks 29>;
+					clock-names = "pclk", "hclk", "tx_clk", "tsu_clk";
+					assigned-clocks = <&rp1_clocks 29>, <&rp1_clocks 16>;
+					assigned-clock-rates = <50000000>, <125000000>;
+					local-mac-address = [00 00 00 00 00 00];
+					phy-mode = "rgmii-id";
+					phy-handle = <&phy1>;
+					status = "okay";
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					mdio {
+						reg = <1>;
+						reset-gpios = <&rp1_gpio 32 1>;
+						reset-delay-us = <5000>;
+						#address-cells = <1>;
+						#size-cells = <0>;
+
+						phy1: ethernet-phy@1 {
+							reg = <1>;
+						};
+					};
+				};
+			};
+		};
+	};
+
+	bao-ipc@f0000000 {
+		compatible = "bao,ipcshmem";
+		reg = <0x0 0xf0000000 0x0 0x00010000>;
+		read-channel = <0x0 0x2000>;
+		write-channel = <0x2000 0x2000>;
+		interrupts = <0 52 1>;
+		id = <0>;
+	};
+};
