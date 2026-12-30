@@ -73,10 +73,18 @@ all: platform
 
 bao_repo:=https://github.com/bao-project/bao-hypervisor
 bao_version:=v2.0.0
+ifneq ($(strip $(BAO_SRC)),)
+bao_src:=$(abspath $(BAO_SRC))
+BAO_SRC_DEFINED:=1
+else
 bao_src:=$(wrkdir_src)/bao
+endif
 bao_cfg_repo:=$(wrkdir_demo_imgs)/config
 wrkdirs+=$(bao_cfg_repo)
 bao_cfg:=$(bao_cfg_repo)/$(DEMO).c
+bao_cfg_src:=$(firstword $(wildcard \
+	$(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM) \
+	$(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM).c))
 bao_image:=$(wrkdir_demo_imgs)/bao.bin
 
 include $(platform_dir)/make.mk
@@ -93,7 +101,7 @@ $(bao_src):
 	git clone --branch $(bao_version) $(bao_repo) $(bao_src)
 endif
 
-$(bao_cfg): | $(bao_cfg_repo)
+$(bao_cfg): $(bao_cfg_src) | $(bao_cfg_repo)
 	if [ -d "$(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM)" ]; then \
 		cp -r $(bao_demos)/demos/$(DEMO)/configs/$(PLATFORM) $(bao_cfg_repo)/$(DEMO); \
 	else \

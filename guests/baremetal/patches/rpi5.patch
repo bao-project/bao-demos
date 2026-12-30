@@ -1,0 +1,176 @@
+diff --git a/src/arch/armv8/aarch64/inc/page_tables.h b/src/arch/armv8/aarch64/inc/page_tables.h
+index e771fb6..171fb1a 100644
+--- a/src/arch/armv8/aarch64/inc/page_tables.h
++++ b/src/arch/armv8/aarch64/inc/page_tables.h
+@@ -48,11 +48,19 @@
+ #define PTE_ATTR(N)          ((N << PTE_ATTR_OFF) & PTE_ATTR_MSK)
+ 
+ #define PAGE_SIZE            0x1000
+-#define L1_BLOCK_SIZE        0x4000000
++#define L1_BLOCK_SIZE        0x40000000
+ #define L2_BLOCK_SIZE        0x200000
+ #define PTE_MEM_FLAGS        (PTE_ATTR(1) | PTE_AP_RW_PRIV | PTE_SH_IS | PTE_AF)
+ #define PTE_DEV_FLAGS        (PTE_ATTR(2) | PTE_AP_RW_PRIV | PTE_SH_IS | PTE_AF)
+ 
++#ifndef PLAT_ADDR_SPACE_SIZE
++#define PLAT_ADDR_SPACE_SIZE 0x100000000
++#endif
++
++#if ((PLAT_ADDR_SPACE_SIZE) % L1_BLOCK_SIZE)
++#error PLAT_ADDR_SPACE_SIZE is misaligned. It should be aligned to L1_BLOCK_SIZE.
++#endif
++
+ #if ((MEM_BASE) % L2_BLOCK_SIZE)
+ #error MEM_BASE is misaligned. It should be align to L2_BLOCK_SIZE.
+ #endif
+diff --git a/src/arch/armv8/aarch64/page_tables.S b/src/arch/armv8/aarch64/page_tables.S
+index 6f406f7..0aaad86 100644
+--- a/src/arch/armv8/aarch64/page_tables.S
++++ b/src/arch/armv8/aarch64/page_tables.S
+@@ -4,8 +4,8 @@
+  */
+ 
+ #include <core.h>
+-#include <page_tables.h>
+ #include <plat.h>
++#include <page_tables.h>
+ 
+ .section .page_tables, "aw"
+ .balign PAGE_SIZE
+@@ -39,7 +39,7 @@ l2_page_tables:
+     .endr
+ #endif
+ 
+-    .set COUNT, (0x100000000 - ADDR)/L2_BLOCK_SIZE
++    .set COUNT, (PLAT_ADDR_SPACE_SIZE - ADDR)/L2_BLOCK_SIZE
+     .rept   COUNT
+     .8byte (PTE_SUPERPAGE | PTE_DEV_FLAGS) + ADDR
+     .set ADDR, ADDR + L2_BLOCK_SIZE
+@@ -48,10 +48,12 @@ l2_page_tables:
+     .balign PAGE_SIZE
+ 
+ l1_page_table:
+-    .8byte (PTE_TABLE) + l2_page_tables + PAGE_SIZE*0
+-    .8byte (PTE_TABLE) + l2_page_tables + PAGE_SIZE*1
+-    .8byte (PTE_TABLE) + l2_page_tables + PAGE_SIZE*2
+-    .8byte (PTE_TABLE) + l2_page_tables + PAGE_SIZE*3    
++    .set ADDR, l2_page_tables
++    .set COUNT, PLAT_ADDR_SPACE_SIZE/L1_BLOCK_SIZE
++    .rept COUNT
++    .8byte (PTE_TABLE) + ADDR
++    .set ADDR, ADDR + PAGE_SIZE
++    .endr
+     .balign PAGE_SIZE
+ 
+ .global root_page_table
+diff --git a/src/drivers/pl011_uart/inc/pl011_uart.h b/src/drivers/pl011_uart/inc/pl011_uart.h
+index 68e9419..52fc659 100644
+--- a/src/drivers/pl011_uart/inc/pl011_uart.h
++++ b/src/drivers/pl011_uart/inc/pl011_uart.h
+@@ -28,7 +28,9 @@
+ 
+ #define NUM_UART         6
+ 
++#ifndef UART_CLK
+ #define UART_CLK         19200000
++#endif
+ #define UART_BAUD_RATE   115200
+ 
+ /* UART Data Register */
+diff --git a/src/platform/rpi5/inc/plat.h b/src/platform/rpi5/inc/plat.h
+new file mode 100644
+index 0000000..27780ad
+--- /dev/null
++++ b/src/platform/rpi5/inc/plat.h
+@@ -0,0 +1,21 @@
++/**
++ * SPDX-License-Identifier: Apache-2.0
++ * Copyright (c) Bao Project and Contributors. All rights reserved.
++ */
++
++#ifndef PLAT_H
++#define PLAT_H
++
++#define PLAT_MEM_BASE        0x200000
++#define PLAT_MEM_SIZE        0x4000000
++
++#define PLAT_ADDR_SPACE_SIZE 0x100000000
++
++#define PLAT_GICD_BASE_ADDR  0x08000000
++#define PLAT_GICC_BASE_ADDR  0x08010000
++
++#define PLAT_UART_ADDR       0x09000000
++#define UART_IRQ_ID          153
++#define UART_RX_IRQ_SUPPORTED 1
++
++#endif
+diff --git a/src/platform/rpi5/rpi5.c b/src/platform/rpi5/rpi5.c
+new file mode 100644
+index 0000000..50dd935
+--- /dev/null
++++ b/src/platform/rpi5/rpi5.c
+@@ -0,0 +1,39 @@
++/**
++ * SPDX-License-Identifier: Apache-2.0
++ * Copyright (c) Bao Project and Contributors. All rights reserved.
++ */
++
++#include <plat.h>
++#include <pl011_uart.h>
++
++Pl011_Uart* uart = (void*)UART_ADDR;
++
++void uart_init(void)
++{
++    /* TF-A initialized UART10 on the dedicated debug connector. */
++}
++
++void uart_putc(char c)
++{
++    pl011_uart_putc(uart, c);
++}
++
++char uart_getchar(void)
++{
++    return pl011_uart_getc(uart);
++}
++
++void uart_enable_rxirq()
++{
++    uart->isr_clear = 0xffff;
++    uart->isr_mask = UART_MIS_RXMIS | UART_MIS_RTMIS;
++}
++
++void uart_clear_rxirq()
++{
++    while (!(uart->flag & UART_FR_RXFE)) {
++        volatile char c = uart->data;
++        (void)c;
++    }
++    uart->isr_clear = 0xffff;
++}
+diff --git a/src/platform/rpi5/plat.mk b/src/platform/rpi5/plat.mk
+new file mode 100644
+index 0000000..13dbcd2
+--- /dev/null
++++ b/src/platform/rpi5/plat.mk
+@@ -0,0 +1,8 @@
++## SPDX-License-Identifier: Apache-2.0
++## Copyright (c) Bao Project and Contributors. All rights reserved.
++
++ARCH:=armv8
++GIC_VERSION:=GICV2
++drivers:=pl011_uart
++
++# UART10 is initialized by TF-A and must not be reprogrammed.
+diff --git a/src/platform/rpi5/sources.mk b/src/platform/rpi5/sources.mk
+new file mode 100644
+index 0000000..bca65b8
+--- /dev/null
++++ b/src/platform/rpi5/sources.mk
+@@ -0,0 +1,5 @@
++## SPDX-License-Identifier: Apache-2.0
++## Copyright (c) Bao Project and Contributors. All rights reserved.
++
++plat_c_srcs:=rpi5.c
++plat_s_srcs:=

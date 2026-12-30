@@ -1,0 +1,5 @@
+armstub=bl31.bin
+kernel=bao.bin
+kernel_address=0x200000
+os_check=0
+uart_2ndstage=1
