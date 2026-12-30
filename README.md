@@ -118,6 +118,9 @@ authentication wall). It will also print the instructions on how to deploy the
 images on your target platform. To quiet instructions pass `NO_INSTRUCTIONS=1`
 to make.
 
+Pass `BAO_SRC=/path/to/bao-hypervisor` to build a local Bao source tree instead
+of downloading the version pinned by this repository.
+
 ---
 
 **WARNING**
@@ -240,6 +243,7 @@ Build the firmware and deploy the system according to the target platform:
 * [NXP S32G3](platforms/s32g3/README.md)
 * [Nvidia TX2](platforms/tx2/README.md)
 * [Raspberry 4 Model B](platforms/rpi4/README.md)
+* [Raspberry Pi 5 Model B](platforms/rpi5/README.md)
 * [QEMU virt](platforms/qemu-aarch64-virt/README.md)
 * [FVP-A Aarch64](platforms/fvp-a/README.md)
 * [FVP-R Aarch64](platforms/fvp-r/README.md)
@@ -263,26 +267,27 @@ Build the firmware and deploy the system according to the target platform:
 
 ## Appendix I
 
-|                     | PLATFORM          | ARCH    |
-| ------------------- | ----------------- | ------- |
-| Xilinx ZCU102       | zcu102            | aarch64 |
-| Xilinx ZCU104       | zcu104            | aarch64 |
-| NXP i.MX8QM         | imx8qm            | aarch64 |
-| NXP S32G3           | s32g3             | aarch64 |
-| Nvidia TX2          | tx2               | aarch64 |
-| Raspberry 4 Model B | rpi4              | aarch64 |
-| QEMU Aarch64 virt   | qemu-aarch64-virt | aarch64 |
-| FVP-A AArch64       | fvp-a             | aarch64 |
-| FVP-R AArch64       | fvp-r             | aarch64 |
-| FVP-A AArch32       | fvp-a-aarch32     | aarch32 |
-| FVP-R AArch32       | fvp-r-aarch32     | aarch32 |
-| NXP S32Z270         | s32z270           | aarch32 |
-| QEMU RV64 virt      | qemu-riscv64-virt | riscv64 |
-| QEMU RV32 virt      | qemu-riscv32-virt | riscv32 |
-| RH850-U2A16         | rh850-u2a16       | rh850   |
-| Infineon TC4Dx COM  | tc4dx             | tricore |
-| E3650               | e3650             | aarch32 |
-| iMX8MP Verdin       | imx8mp-verdin     | aarch64 |
+|                        | PLATFORM          | ARCH    |
+| ---------------------- | ----------------- | ------- |
+| Xilinx ZCU102          | zcu102            | aarch64 |
+| Xilinx ZCU104          | zcu104            | aarch64 |
+| NXP i.MX8QM            | imx8qm            | aarch64 |
+| NXP S32G3              | s32g3             | aarch64 |
+| Nvidia TX2             | tx2               | aarch64 |
+| Raspberry 4 Model B    | rpi4              | aarch64 |
+| Raspberry Pi 5 Model B | rpi5              | aarch64 |
+| QEMU Aarch64 virt      | qemu-aarch64-virt | aarch64 |
+| FVP-A AArch64          | fvp-a             | aarch64 |
+| FVP-R AArch64          | fvp-r             | aarch64 |
+| FVP-A AArch32          | fvp-a-aarch32     | aarch32 |
+| FVP-R AArch32          | fvp-r-aarch32     | aarch32 |
+| NXP S32Z270            | s32z270           | aarch32 |
+| QEMU RV64 virt         | qemu-riscv64-virt | riscv64 |
+| QEMU RV32 virt         | qemu-riscv32-virt | riscv32 |
+| RH850-U2A16            | rh850-u2a16       | rh850   |
+| Infineon TC4Dx COM     | tc4dx             | tricore |
+| E3650                  | e3650             | aarch32 |
+| iMX8MP Verdin          | imx8mp-verdin     | aarch64 |
 
 |                  | DEMO             |
 | ---------------- | ---------------- |
@@ -302,6 +307,7 @@ Build the firmware and deploy the system according to the target platform:
 | s32g3             | x         | x              |              |                  |        |                    |
 | tx2               | x         | x              |              |                  |        |                    |
 | rpi4              | x         | x              | x            |                  | x      |                    |
+| rpi5              | x         | x              | x            |                  | x      |                    |
 | qemu-aarch64-virt | x         | x              | x            |                  | x      |                    |
 | fvp-a             | x         | x              | x            | x                |        |                    |
 | fvp-a-aarch32     | x         | x              | x            | x                |        |                    |

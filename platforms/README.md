@@ -9,6 +9,7 @@ well as RISC-V using RV64:
 * [NXP S32G3](s32g3/README.md)
 * [Nvidia TX2](tx2/README.md)
 * [Raspberry 4 Model B](rpi4/README.md)
+* [Raspberry Pi 5 Model B](rpi5/README.md)
 * [QEMU virt](qemu-aarch64-virt/README.md)
 * [FVP-A Aarch64](fvp-a/README.md)
 * [FVP-R Aarch64](fvp-r/README.md)
